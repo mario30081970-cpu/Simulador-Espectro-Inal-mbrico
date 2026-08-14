@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Simulador Atlas del Espectro Inalámbrico</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 12px;
+      touch-action: manipulation;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 18px;
+      padding: 18px 16px;
+      border: 1px solid #334155;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    h1 {
+      color: #38bdf8;
+      font-size: 1.8rem;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      color: #38bdf8;
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      color: #e2e8f0;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    p {
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    button {
+      min-height: 48px;
+      border-radius: 14px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.2s;
+      touch-action: manipulation;
+      width: 100%;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.secondary {
+      background: #334155;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timer-display {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #38bdf8;
+      background: #0f172a;
+      padding: 8px 14px;
+      border-radius: 12px;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-display.paused {
+      color: #f59e0b;
+      background: #1e293b;
+    }
+
+    .progress {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    #questionText {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #f1f5f9;
+    }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #334155;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      margin-bottom: 10px;
+      padding: 14px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      white-space: normal;
+      min-height: 48px;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    .option-btn.correct {
+      background: #10b981;
+      color: #06281e;
+      border-color: #10b981;
+      font-weight: 700;
+    }
+
+    .option-btn.incorrect {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+      font-weight: 700;
+    }
+
+    .option-btn.dimmed {
+      opacity: 0.55;
+    }
+
+    .feedback {
+      padding: 14px;
+      border-radius: 12px;
+      background: #0f172a;
+      border-left: 4px solid #38bdf8;
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+
+    .feedback.correct {
+      border-left-color: #10b981;
+    }
+
+    .feedback.incorrect {
+      border-left-color: #ef4444;
+    }
+
+    .feedback-title {
+      font-weight: 800;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .summary-item {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+      font-size: 0.92rem;
+    }
+
+    .summary-item.correct {
+      border-left: 4px solid #10b981;
+    }
+
+    .summary-item.incorrect {
+      border-left: 4px solid #ef4444;
+    }
+
+    .summary-item.unanswered {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .summary-item p {
+      margin-bottom: 6px;
+    }
+
+    .summary-item strong {
+      color: #e2e8f0;
+    }
+
+    .score-badge {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: #38bdf8;
+      margin: 8px 0;
+    }
+
+    .badge-level {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .badge-level h3 {
+      color: #38bdf8;
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+    }
+
+    .final-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      background: #1e293b;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-weight: 600;
+    }
+
+    #timeoutBanner {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main>
+      <!-- Pantalla de inicio -->
+      <section id="startScreen" class="screen active">
+        <div class="card" style="text-align:center;">
+          <h1>Atlas del Espectro Inalámbrico</h1>
+          <p style="margin:12px 0 18px;">
+            Simulador interactivo de práctica por postas. Evalúa tus conocimientos sobre bandas, antenas y plataformas terrestres.
+          </p>
+          <button id="startBtn">🚀 Iniciar práctica</button>
+        </div>
+      </section>
+
+      <!-- Pantalla de Posta -->
+      <section id="postaScreen" class="screen">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="min-width:0;">
+              <div id="postaTitle" style="color:#38bdf8; font-weight:800;"></div>
+              <div id="postaSubtitle" style="font-size:0.85rem; color:#94a3b8;"></div>
+            </div>
+            <div id="timerDisplay" class="timer-display">04:00</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button id="pauseBtn" class="secondary" style="width:100%;">⏸️ Pausar tiempo</button>
+          </div>
+        </div>
+
+        <div id="progress" class="progress"></div>
+
+        <div class="card">
+          <p id="questionText"></p>
+          <div id="optionsContainer"></div>
+          <div id="feedbackContainer" class="feedback hidden"></div>
+          <button id="nextBtn" class="hidden" style="width:100%; margin-top:14px;"></button>
+        </div>
+      </section>
+
+      <!-- Pantalla de resumen de posta -->
+      <section id="summaryScreen" class="screen">
+        <div id="timeoutBanner" class="card hidden">
+          ⏱️ Tiempo agotado. Las preguntas restantes se evaluaron automáticamente.
+        </div>
+        <div class="card">
+          <h2 id="summaryPostaTitle">Posta completada</h2>
+          <p id="summaryScore" style="margin:8px 0; font-weight:600;"></p>
+        </div>
+        <div id="summaryList"></div>
+        <button id="summaryContinueBtn" style="width:100%;"></button>
+      </section>
+
+      <!-- Pantalla final -->
+      <section id="finalScreen" class="screen">
+        <div class="card" style="text-align:center;">
+          <h2>Evaluación Final</h2>
+          <div id="finalPercentage" class="score-badge">0%</div>
+          <p id="finalCorrect" style="font-weight:600;"></p>
+          <p id="totalTime" style="margin-top:8px; color:#94a3b8;"></p>
+        </div>
+
+        <div class="card badge-level">
+          <h3 id="badgeTitle">Insignia</h3>
+          <p id="badgeDesc"></p>
+        </div>
+
+        <div class="card">
+          <h3>Desglose por postas</h3>
+          <div id="breakdown" class="final-breakdown"></div>
+        </div>
+
+        <button id="restartBtn" class="secondary" style="width:100%;">🔄 Volver a practicar / Reiniciar Simulador</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      const POSTA_TIME = 240;
+      const QUESTIONS_PER_POSTA = 3;
+      const TOTAL_POSTAS = 5;
+
+      const POSTAS = [
+        {
+          title: "Anatomía de Banda y Regla de Oro",
+          questions: [
+            {
+              q: "¿Cuál es la regla de oro que rige el compromiso técnico en el espectro inalámbrico?",
+              options: [
+                "A mayor frecuencia, mayor alcance y menor velocidad.",
+                "A menor frecuencia (ondas largas), mayor cobertura y penetración de obstáculos; a mayor frecuencia (ondas cortas), mayor capacidad/ancho de banda pero menor alcance.",
+                "La potencia del transmisor elimina los obstáculos físicos independientemente de la frecuencia.",
+                "Las modulaciones digitales solo funcionan en altas frecuencias."
+              ],
+              correct: 1,
+              explanation: "La regla de oro del espectro inalámbrico: a menor frecuencia, mayor cobertura y penetración; a mayor frecuencia, mayor capacidad pero menor alcance. La física no se negocia."
+            },
+            {
+              q: "¿Qué función cumplen modulaciones como QPSK, QAM y OFDM en una banda digital?",
+              options: [
+                "Actúan como \"compresores\" que maximizan la eficiencia espectral y garantizan robustez frente a interferencias.",
+                "Aumentan el tamaño físico de la antena receptora.",
+                "Transforman el hardware de procesamiento en una torre física.",
+                "Reemplazan la necesidad de usar cables de fibra óptica en el backhaul."
+              ],
+              correct: 0,
+              explanation: "QPSK, QAM y OFDM son modulaciones eficientes que maximizan la eficiencia espectral y robustez ante interferencias, comprimiendo más bits por Hz."
+            },
+            {
+              q: "¿Cuál es la ventaja principal de las ondas largas en la propagación radioeléctrica?",
+              options: [
+                "Atravesar obstáculos físicos y ofrecer amplia cobertura geográfica.",
+                "Transportar mayor cantidad de Gbps a distancias cortas.",
+                "Utilizar antenas de tamaño milimétrico (AiP).",
+                "Requerir sincronización estricta por GPS/GNSS."
+              ],
+              correct: 0,
+              explanation: "Las ondas largas (bajas frecuencias) atraviesan mejor obstáculos físicos y proporcionan amplia cobertura geográfica."
+            }
+          ]
+        },
+        {
+          title: "Los 3 Pilares y Bandas Bajas (VHF/UHF y 2.4 GHz)",
+          questions: [
+            {
+              q: "¿Cuáles son los 3 pilares indispensables que componen un enlace terrestre?",
+              options: [
+                "Router, Cable UTP y Módem.",
+                "Hardware de Procesamiento (cerebro), Sistema Radiante (Antenas) y Banda de Frecuencia (medio).",
+                "Torre de transmisión, Panel Solar y Fibra Óptica.",
+                "Satélite, Banda K y Receptor Parabólico."
+              ],
+              correct: 1,
+              explanation: "Todo enlace terrestre se compone de hardware de procesamiento (cerebro), sistema radiante (antenas) y banda de frecuencia (medio de propagación)."
+            },
+            {
+              q: "¿Qué características definen a las bandas VHF y UHF (30 MHz - 1 GHz)?",
+              options: [
+                "Cobertura excepcional por difracción/reflexión ionosférica, transmisores de alta potencia y uso de antenas Yagi-Uda o dipolos.",
+                "Alcance menor a 300 metros con atenuación severa por lluvia.",
+                "Canales de 320 MHz de ancho dedicados exclusivamente a Wi-Fi 7.",
+                "Uso exclusivo de arreglos de parche Massive MIMO 64T64R."
+              ],
+              correct: 0,
+              explanation: "VHF/UHF ofrecen cobertura excepcional por difracción y reflexión ionosférica, con transmisores de alta potencia y antenas Yagi-Uda o dipolos."
+            },
+            {
+              q: "En la banda ISM de 2.4 GHz, ¿cómo mitiga Bluetooth las interferencias con redes Wi-Fi?",
+              options: [
+                "Utilizando sincronización atómica GPS.",
+                "Mediante saltos de frecuencia (FHSS) y modulación GFSK.",
+                "Aumentando la potencia del transmisor a varios kilovatios (kW).",
+                "Cambiando automáticamente a canales de 320 MHz."
+              ],
+              correct: 1,
+              explanation: "Bluetooth usa saltos de frecuencia (FHSS) y modulación GFSK para mitigar interferencias en la congestionada banda ISM de 2.4 GHz."
+            }
+          ]
+        },
+        {
+          title: "Redes WLAN de Alta Velocidad (5 GHz y 6 GHz)",
+          questions: [
+            {
+              q: "¿Qué ventaja técnica ofrecen las bandas de 5 GHz y 6 GHz frente a la de 2.4 GHz?",
+              options: [
+                "Mayor alcance a través de muros de hormigón.",
+                "Canales de gran ancho de banda (hasta 320 MHz), MLO, 4096-QAM y capacidad masiva.",
+                "Ausencia total de regulaciones o necesidad de filtros.",
+                "Capacidad de propagarse por reflexión en la ionosfera."
+              ],
+              correct: 1,
+              explanation: "5 GHz y 6 GHz permiten canales anchos de hasta 320 MHz, MLO, 4096-QAM y gran capacidad, aunque con menor alcance."
+            },
+            {
+              q: "¿Por qué los sistemas de 5 GHz en exteriores requieren mecanismos como DFS/TPC?",
+              options: [
+                "Para evitar interferencias con radares meteorológicos y sistemas prioritarios.",
+                "Para alimentar las antenas mediante PoE de hasta 100 metros.",
+                "Para reducir la polarización vertical de las antenas Yagi.",
+                "Para convertir señales analógicas en digitales en la BBU."
+              ],
+              correct: 0,
+              explanation: "DFS/TPC evita interferencias con radares meteorológicos y sistemas prioritarios en exteriores a 5 GHz."
+            },
+            {
+              q: "¿En qué consiste la tecnología AFC (Automated Frequency Coordination) en la banda de 6 GHz para accesos fijos inalámbricos (FWA)?",
+              options: [
+                "Un sistema guiado por GPS/GNSS para coordinar frecuencias y evitar interferencias con enlaces existentes.",
+                "Un compresor de datos para archivos multimedia.",
+                "Un tipo de antena parabólica hiper-rígida.",
+                "Un protocolo de seguridad para redes Bluetooth."
+              ],
+              correct: 0,
+              explanation: "AFC coordina frecuencias guiado por GPS/GNSS para evitar interferencias con enlaces fijos existentes en 6 GHz."
+            }
+          ]
+        },
+        {
+          title: "Infraestructura Móvil (Sub-6 GHz y mmWave)",
+          questions: [
+            {
+              q: "En redes celulares Sub-6 GHz (FR1), ¿qué función cumple la separación BBU / RRU unida por fibra CPRI/eCPRI?",
+              options: [
+                "Permite ubicar el procesamiento (BBU) en la base y la unidad radio (RRU) en la cima junto a las antenas Massive MIMO.",
+                "Sustituye el uso de frecuencias de radio por luz visible.",
+                "Evita tener que alimentar eléctricamente la torre celular.",
+                "Elimina la necesidad de utilizar modulación QAM."
+              ],
+              correct: 0,
+              explanation: "La separación BBU/RRU con fibra CPRI/eCPRI permite BBU en la base y RRU en la cima junto a las antenas Massive MIMO."
+            },
+            {
+              q: "¿Qué caracteriza a la banda mmWave (FR2, 24.25 - 52.6 GHz) en 5G NR?",
+              options: [
+                "Velocidades multi-Gbps en celdas pequeñas (Small Cells) con alcance <300m y atenuación severa por oxígeno y lluvia.",
+                "Alcance continental mediante ondas guiadas por la superficie terrestre.",
+                "Uso exclusivo de antenas de dipolo de media onda sin beamforming.",
+                "Canales angostos de 20 MHz para dispositivos IoT de baja potencia."
+              ],
+              correct: 0,
+              explanation: "mmWave FR2 ofrece velocidades multi-Gbps en celdas pequeñas con alcance menor a 300 m y atenuación severa por oxígeno y lluvia."
+            },
+            {
+              q: "¿Qué innovación tecnológica utiliza mmWave para integrar decenas de elementos radiantes en espacios reducidos?",
+              options: [
+                "Módulos AiP (Antenna in Package) sobre sustratos orgánicos.",
+                "Reflectores parabólicos de 3 metros de diámetro.",
+                "Torres de transmisión de más de 100 metros de altura.",
+                "Cables coaxiales de cobre de grueso calibre."
+              ],
+              correct: 0,
+              explanation: "Los módulos AiP (Antenna in Package) integran decenas de elementos radiantes en espacios reducidos, ideales para mmWave."
+            }
+          ]
+        },
+        {
+          title: "Backhaul de Microondas y Síntesis Global",
+          questions: [
+            {
+              q: "En enlaces de Backhaul de Microondas (6 GHz - 80 GHz), ¿qué permite la tecnología ACM (Adaptación Automática de Modulación)?",
+              options: [
+                "Cambiar dinámicamente la modulación según las condiciones atmosféricas para mantener el enlace activo sin caerse.",
+                "Modificar la altura física de la torre cuando hay viento.",
+                "Transmitir señales de televisión digital sin necesidad de licencias.",
+                "Reemplazar las antenas parabólicas por monopolo PIFA."
+              ],
+              correct: 0,
+              explanation: "ACM adapta la modulación dinámicamente según las condiciones atmosféricas para mantener el enlace activo sin caerse."
+            },
+            {
+              q: "¿Por qué los enlaces de microondas de alta frecuencia (ej. Banda E de 80 GHz) utilizan reflectores Cassegrain o parábolas hiper-rígidas?",
+              options: [
+                "Porque requieren una directividad extremadamente alta (>40 dBi) y un alineamiento micrométrico resistente al viento.",
+                "Para permitir la recepción omnidireccional en dispositivos móviles en movimiento.",
+                "Porque absorben la lluvia para mejorar la propagación de la onda.",
+                "Para permitir que la señal atraviese cerros y edificios pesados."
+              ],
+              correct: 0,
+              explanation: "Los enlaces de microondas de alta frecuencia requieren reflectores Cassegrain o parábolas hiper-rígidas por su directividad >40 dBi y alineamiento micrométrico resistente al viento."
+            },
+            {
+              q: "Según la síntesis del Atlas del Espectro, ¿en qué consiste la verdadera ingeniería inalámbrica?",
+              options: [
+                "En buscar siempre la frecuencia más alta y rápida sin importar el costo.",
+                "En orquestar perfectamente la física de la frecuencia, la geometría de la antena y el hardware de procesamiento para resolver un escenario específico.",
+                "En reemplazar todas las conexiones inalámbricas por fibra óptica.",
+                "En utilizar únicamente bandas de uso libre para evitar regulaciones."
+              ],
+              correct: 1,
+              explanation: "La verdadera ingeniería inalámbrica orquesta la física de la frecuencia, la geometría de la antena y el hardware de procesamiento para resolver cada escenario."
+            }
+          ]
+        }
+      ];
+
+      let state = {
+        currentPosta: 0,
+        currentQuestion: 0,
+        selectedAnswers: [null, null, null],
+        isPaused: false,
+        timeLeft: POSTA_TIME,
+        timerInterval: null,
+        postaResults: []
+      };
+
+      // Referencias DOM
+      const startScreen = document.getElementById('startScreen');
+      const postaScreen = document.getElementById('postaScreen');
+      const summaryScreen = document.getElementById('summaryScreen');
+      const finalScreen = document.getElementById('finalScreen');
+
+      const startBtn = document.getElementById('startBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const postaTitle = document.getElementById('postaTitle');
+      const postaSubtitle = document.getElementById('postaSubtitle');
+      const progress = document.getElementById('progress');
+      const questionText = document.getElementById('questionText');
+      const optionsContainer = document.getElementById('optionsContainer');
+      const feedbackContainer = document.getElementById('feedbackContainer');
+      const nextBtn = document.getElementById('nextBtn');
+
+      const timeoutBanner = document.getElementById('timeoutBanner');
+      const summaryPostaTitle = document.getElementById('summaryPostaTitle');
+      const summaryScore = document.getElementById('summaryScore');
+      const summaryList = document.getElementById('summaryList');
+      const summaryContinueBtn = document.getElementById('summaryContinueBtn');
+
+      const finalPercentage = document.getElementById('finalPercentage');
+      const finalCorrect = document.getElementById('finalCorrect');
+      const totalTime = document.getElementById('totalTime');
+      const badgeTitle = document.getElementById('badgeTitle');
+      const badgeDesc = document.getElementById('badgeDesc');
+      const breakdown = document.getElementById('breakdown');
+      const restartBtn = document.getElementById('restartBtn');
+
+      function escapeHTML(str) {
+        return String(str).replace(/[&<>"']/g, function(m) {
+          return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+          }[m];
+        });
+      }
+
+      function pad(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${pad(mins)}:${pad(secs)} min`;
+      }
+
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      function updateTimerDisplay() {
+        const mins = Math.floor(state.timeLeft / 60);
+        const secs = state.timeLeft % 60;
+        timerDisplay.textContent = `${pad(mins)}:${pad(secs)}`;
+        timerDisplay.classList.toggle('paused', state.isPaused);
+      }
+
+      function updatePauseButton() {
+        pauseBtn.textContent = state.isPaused ? '▶️ Reanudar tiempo' : '⏸️ Pausar tiempo';
+      }
+
+      function startTimer() {
+        clearInterval(state.timerInterval);
+        state.timeLeft = POSTA_TIME;
+        state.isPaused = false;
+        updateTimerDisplay();
+        updatePauseButton();
+        state.timerInterval = setInterval(() => {
+          if (!state.isPaused) {
+            state.timeLeft -= 1;
+            if (state.timeLeft <= 0) {
+              state.timeLeft = 0;
+              updateTimerDisplay();
+              clearInterval(state.timerInterval);
+              finishPosta(true);
+              return;
+            }
+            updateTimerDisplay();
+          }
+        }, 1000);
+      }
+
+      function startPosta(index) {
+        state.currentPosta = index;
+        state.currentQuestion = 0;
+        state.selectedAnswers = [null, null, null];
+        state.isPaused = false;
+        showScreen('postaScreen');
+        renderCurrentQuestion();
+        startTimer();
+      }
+
+      function renderOptions() {
+        const posta = POSTAS[state.currentPosta];
+        const q = posta.questions[state.currentQuestion];
+        const selected = state.selectedAnswers[state.currentQuestion];
+        optionsContainer.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.dataset.index = idx;
+          btn.textContent = `${String.fromCharCode(97 + idx)}) ${opt}`;
+          if (selected !== null) {
+            btn.disabled = true;
+            if (idx === q.correct) {
+              btn.classList.add('correct');
+            } else if (idx === selected) {
+              btn.classList.add('incorrect');
+            } else {
+              btn.classList.add('dimmed');
+            }
+          }
+          optionsContainer.appendChild(btn);
+        });
+      }
+
+      function renderCurrentQuestion() {
+        const posta = POSTAS[state.currentPosta];
+        const q = posta.questions[state.currentQuestion];
+        postaTitle.textContent = `Posta ${state.currentPosta + 1} de ${TOTAL_POSTAS}`;
+        postaSubtitle.textContent = posta.title;
+        progress.textContent = `Pregunta ${state.currentQuestion + 1} de ${QUESTIONS_PER_POSTA}`;
+        questionText.textContent = q.q;
+        feedbackContainer.classList.add('hidden');
+        feedbackContainer.innerHTML = '';
+        nextBtn.classList.add('hidden');
+        renderOptions();
+      }
+
+      function showFeedback(selectedIndex) {
+        const posta = POSTAS[state.currentPosta];
+        const q = posta.questions[state.currentQuestion];
+        const isCorrect = selectedIndex === q.correct;
+        feedbackContainer.classList.remove('hidden');
+        feedbackContainer.classList.add(isCorrect ? 'correct' : 'incorrect');
+        feedbackContainer.innerHTML = `
+          <div class="feedback-title">${isCorrect ? '✅ ¡Correcto!' : '❌ Incorrecto'}</div>
+          <p><strong>Tu respuesta:</strong> ${escapeHTML(q.options[selectedIndex])}</p>
+          <p><strong>Respuesta correcta:</strong> ${escapeHTML(q.options[q.correct])}</p>
+          <p><strong>Justificación técnica:</strong> ${escapeHTML(q.explanation)}</p>
+        `;
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = state.currentQuestion === QUESTIONS_PER_POSTA - 1 ? 'Finalizar posta' : 'Siguiente pregunta';
+      }
+
+      function selectAnswer(index) {
+        if (state.selectedAnswers[state.currentQuestion] !== null) return;
+        state.selectedAnswers[state.currentQuestion] = index;
+        renderOptions();
+        showFeedback(index);
+      }
+
+      function onNext() {
+        if (state.currentQuestion < QUESTIONS_PER_POSTA - 1) {
+          state.currentQuestion += 1;
+          renderCurrentQuestion();
+        } else {
+          finishPosta(false);
+        }
+      }
+
+      function finishPosta(auto = false) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        const posta = POSTAS[state.currentPosta];
+        const timeUsed = POSTA_TIME - state.timeLeft;
+        const questionResults = posta.questions.map((q, i) => {
+          const selected = state.selectedAnswers[i] ?? null;
+          return {
+            selected,
+            correct: q.correct,
+            isCorrect: selected === q.correct
+          };
+        });
+        state.postaResults[state.currentPosta] = {
+          timeUsed,
+          questionResults
+        };
+        showPostaSummary(auto);
+      }
+
+      function showPostaSummary(auto = false) {
+        showScreen('summaryScreen');
+        const posta = POSTAS[state.currentPosta];
+        const result = state.postaResults[state.currentPosta];
+        const correctCount = result.questionResults.filter(r => r.isCorrect).length;
+
+        timeoutBanner.classList.toggle('hidden', !auto);
+        summaryPostaTitle.textContent = `Posta ${state.currentPosta + 1} completada`;
+        summaryScore.textContent = `Puntaje de la posta: ${correctCount}/${QUESTIONS_PER_POSTA} · Tiempo utilizado: ${formatTime(result.timeUsed)}`;
+
+        summaryList.innerHTML = '';
+        result.questionResults.forEach((r, i) => {
+          const postaQ = posta.questions[i];
+          const statusClass = r.selected === null ? 'unanswered' : (r.isCorrect ? 'correct' : 'incorrect');
+          const selectedText = r.selected === null ? 'Sin respuesta' : postaQ.options[r.selected];
+          const div = document.createElement('div');
+          div.className = `summary-item ${statusClass}`;
+          div.innerHTML = `
+            <p><strong>Pregunta ${i + 1}:</strong> ${escapeHTML(postaQ.q)}</p>
+            <p><strong>Tu respuesta:</strong> ${escapeHTML(selectedText)}</p>
+            <p><strong>Respuesta correcta:</strong> ${escapeHTML(postaQ.options[r.correct])}</p>
+            <p><strong>Justificación:</strong> ${escapeHTML(postaQ.explanation)}</p>
+          `;
+          summaryList.appendChild(div);
+        });
+
+        summaryContinueBtn.textContent = state.currentPosta < TOTAL_POSTAS - 1
+          ? `Continuar a Posta ${state.currentPosta + 2}`
+          : 'Ver evaluación final';
+      }
+
+      function showFinalScreen() {
+        showScreen('finalScreen');
+        const results = state.postaResults;
+        const totalCorrect = results.reduce((sum, r) => sum + r.questionResults.filter(q => q.isCorrect).length, 0);
+        const totalQuestions = TOTAL_POSTAS * QUESTIONS_PER_POSTA;
+        const percentage = Math.round((totalCorrect / totalQuestions) * 100);
+        const totalUsed = results.reduce((sum, r) => sum + r.timeUsed, 0);
+
+        finalPercentage.textContent = `${percentage}%`;
+        finalCorrect.textContent = `${totalCorrect}/${totalQuestions} respuestas correctas`;
+        totalTime.textContent = `Tiempo total invertido: ${formatTime(totalUsed)}`;
+
+        let title = '';
+        let desc = '';
+        if (percentage >= 90) {
+          title = '🏆 Ingeniero Maestro del Espectro';
+          desc = 'Dominio sobresaliente de la física del espectro, antenas y enlaces terrestres.';
+        } else if (percentage >= 75) {
+          title = '📡 Especialista RF';
+          desc = 'Alto desempeño: comprendes bandas, modulaciones y backhaul.';
+        } else if (percentage >= 60) {
+          title = '🔧 Técnico Avanzado';
+          desc = 'Buen manejo de fundamentos, sigue afinando conceptos clave.';
+        } else if (percentage >= 40) {
+          title = '📶 Técnico Aprendiz';
+          desc = 'Estás en camino: repasa el Atlas y vuelve a intentarlo.';
+        } else {
+          title = '🔍 Operador en Entrenamiento';
+          desc = 'Revisa las postas y refuerza los fundamentos del espectro.';
+        }
+        badgeTitle.textContent = title;
+        badgeDesc.textContent = desc;
+
+        breakdown.innerHTML = '';
+        results.forEach((r, i) => {
+          const correct = r.questionResults.filter(q => q.isCorrect).length;
+          const postaPercent = Math.round((correct / QUESTIONS_PER_POSTA) * 100);
+          const div = document.createElement('div');
+          div.className = 'breakdown-row';
+          div.innerHTML = `<span>Posta ${i + 1}</span><span>${correct}/${QUESTIONS_PER_POSTA} (${postaPercent}%)</span>`;
+          breakdown.appendChild(div);
+        });
+      }
+
+      function restartSimulator() {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        state.currentPosta = 0;
+        state.currentQuestion = 0;
+        state.selectedAnswers = [null, null, null];
+        state.isPaused = false;
+        state.timeLeft = POSTA_TIME;
+        state.postaResults = [];
+        showScreen('startScreen');
+      }
+
+      // Eventos
+      startBtn.addEventListener('click', () => {
+        state.postaResults = [];
+        startPosta(0);
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        state.isPaused = !state.isPaused;
+        updatePauseButton();
+        updateTimerDisplay();
+      });
+
+      optionsContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('button.option-btn');
+        if (!btn || btn.disabled) return;
+        selectAnswer(Number(btn.dataset.index));
+      });
+
+      nextBtn.addEventListener('click', onNext);
+
+      summaryContinueBtn.addEventListener('click', () => {
+        if (state.currentPosta < TOTAL_POSTAS - 1) {
+          startPosta(state.currentPosta + 1);
+        } else {
+          showFinalScreen();
+        }
+      });
+
+      restartBtn.addEventListener('click', restartSimulator);
+    })();
+  </script>
+</body>
+</html>
